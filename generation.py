@@ -1,3 +1,5 @@
+from urllib import response
+
 import ollama
 
 LANGUAGE_MODEL = "qwen3:4b"
@@ -55,4 +57,9 @@ def generate_answer(question, results):
         options={"temperature": 0.1}
     )
 
-    return response.message.content
+    answer = response.message.content
+
+    if "</think>" in answer:
+        answer = answer.split("</think>")[-1]
+
+    return answer.strip()

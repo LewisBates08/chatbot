@@ -1,61 +1,54 @@
-import numpy as np
+import json
 
-from embeddings import get_embedding
+from database import get_connection
+from embeddings import get_embedding, EMBEDDING_MODEL
 
-
-def cosine_similarity(a, b):
-
-    denominator = np.linalg.norm(a) * np.linalg.norm(b)
-
-    if denominator == 0:
-        return 0.0
-
-    return float(np.dot(a, b) / denominator)
-
-
-def retrieve(question, documents, k=3):
+def retrieve(question, k=3,threshold=0.35):
 
     question_embedding = get_embedding(question)
+    with get_connection() as conn:
 
-    results = []
+        with conn.cursor() as cursor:
 
-    for document in documents:
+            cursor.execute(
+                """
+                SELECT
+                    source,
+                    chunk_no,
+                    content,
+                    embedding <=> %s::vector AS distance
 
-        score = cosine_similarity(
-            question_embedding,
-            document["embedding"]
-        )
+                FROM knowledge_chunks
 
-        results.append({
-            "source": document["source"],
-            "chunk_id": document["chunk_id"],
-            "text": document["text"],
-            "score": score
-        })
+                WHERE model = %s
 
-    results.sort(
-        key=lambda item: item["score"],
-        reverse=True
-    )
+                ORDER BY distance ASC
 
-    return results[:k]
+                LIMIT %s
+                """,
+                (
+                    json.dumps(list(question_embedding)),
+                    EMBEDDING_MODEL,
+                    k
+                )
+            )
 
-if __name__ == "__main__":
+            rows = cursor.fetchall()
+        results = []
 
-    from ingestion import load_documents
-    from embeddings import embed_documents
+    for row in rows:
 
-    documents = load_documents("documents")
+        similarity = 1 - row[3]
 
-    documents = embed_documents(documents)
+        if similarity >= threshold:
 
-    question = "How many candidates should be in a market map?"
+            results.append({
+                "source": row[0],
+                "chunk_id": row[1] - 1,
+                "text": row[2],
+                "score": similarity
+            })
 
-    results = retrieve(question, documents)
+    return results
 
-    for result in results:
 
-        print("Source:", result["source"])
-        print("Score:", result["score"])
-        print("Text:", result["text"])
-        print()

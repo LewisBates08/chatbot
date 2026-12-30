@@ -1,0 +1,20 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: radium-knowledge-db
+
+    environment:
+      POSTGRES_DB: radium_knowledge
+      POSTGRES_USER: radium
+      POSTGRES_PASSWORD: local_dev_password
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    volumes:
+      - knowledge_data:/var/lib/postgresql/data
+
+    restart: unless-stopped
+
+volumes:
+  knowledge_data:

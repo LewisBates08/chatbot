@@ -1,24 +1,7 @@
-from ingestion import load_documents
-from embeddings import embed_documents
 from retrieval import retrieve
 from generation import generate_answer
 
-
 def main():
-
-    print("Loading company documents...")
-
-    documents = load_documents("documents")
-
-    if not documents:
-        print("No company documents found.")
-        return
-
-    print("Generating embeddings...")
-
-    documents = embed_documents(documents)
-
-    print(f"Loaded {len(documents)} document chunks.")
 
     print("\nRadium Knowledge Assistant")
     print("Type 'exit' to quit.\n")
@@ -33,11 +16,15 @@ def main():
         if not question:
             continue
 
-        results = retrieve(
-            question,
-            documents,
-            k=3
-        )
+        results = retrieve(question, k=3)
+
+        if not results:
+            print(
+        "\nAssistant: I couldn't find enough "
+        "information in Radium's knowledge base "
+        "to answer that question.\n"
+    )
+            continue
 
         answer = generate_answer(
             question,
